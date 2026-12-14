@@ -1,0 +1,93 @@
+*find_in.txt*              find_in.nvim
+
+FIND_IN                                      *find_in*
+
+find_in.nvim is a self-contained file finder for Neovim 0.11 or newer. It
+requires ripgrep (rg).
+
+SETUP                                           *find_in-setup*
+
+    require("find_in").setup({})
+
+The default search root is |getcwd()|. Configuration may be passed to setup:
+
+    require("find_in").setup({
+      initial_dir = "cwd", -- "cached" or a path are also accepted
+      persistence = { enabled = true },
+      ripgrep = {
+        binary = "rg", hidden = false, follow_symlinks = true,
+        respect_gitignore = true, globs = { "!.git/*" },
+        additional_args = {},
+      },
+      ui = { width = 0.7, height = 0.6, border = "rounded", icons = true },
+    })
+
+COMMANDS                                        *find_in-commands*
+
+:FindIn [path]       Open at CWD or at path. Use `buffer` to pick a loaded buffer.
+:FindInHelp          Search runtime Vim/Neovim help tags and indexed system man pages.
+:FindInCached        Open at the saved directory.
+:FindInSetDir [path] Save path and open there; prompts if omitted.
+:FindInCwd           Open at CWD.
+:FindInResetCache    Clear the saved directory.
+
+Paths without a root are relative to $HOME. Tilde and absolute paths are
+accepted. The cache is stored under stdpath("state")/find_in/cache.json.
+
+LUA API                                          *find_in-api*
+
+    local find_in = require("find_in")
+    find_in.open(opts)
+    find_in.open_help_tags()
+    find_in.open_cached(opts)
+    find_in.set_dir(path_or_opts)
+    find_in.open_cwd(opts)
+    find_in.reset_cache()
+    find_in.get_active_dir()
+    find_in.get_cached_dir()
+
+The directory query functions return { rel = "...", abs = "..." }.
+The last 10 paths added with |:FindInSetDir| or the picker are persisted in the
+cache. In the picker, |<C-a>| toggles a chooser for these paths and an
+"Add directory…" entry. Adding a directory makes it active and displays its
+files, while adding it to recent paths only; it does not change the bookmarked
+cached directory. |<C-c>| switches directly to the bookmarked cached directory.
+The chooser is fixed at 48 by 10 cells where the main window has room and sits
+inside its top-right corner.
+Use |<C-d>| to toggle between the active directory's files and a combined list
+from the active, cached, working, and recent directories.
+
+PICKER                                         *find_in-picker*
+
+The main picker is fixed to its configured width and height and opens at the
+bottom-left of the editor. Type in normal mode to filter the list; no
+insert-mode prompt is needed.
+Queries use case-insensitive exact substring matching by default. Prefix a
+query with ^ for a prefix match, or * to force fuzzy matching. Append $ for a
+suffix match. <C-u> clears the
+query and Backspace deletes its last character. The top border shows the
+query and active directory; the bottom border shows the current match index,
+match count, and total file count.
+
+Use <C-n>/<C-p> or arrow keys to select, Enter to open, and <C-q> or Escape
+to close. The q key is available as a filter character.
+Other actions include <C-v> for a vertical split, <C-s> for a horizontal
+split, <C-x> to delete the selected file after confirmation, <C-t> for a tab,
+<C-c> for cached directory, <C-a> to toggle the recent
+directory chooser or add one, <C-g> for the current working directory, and
+<C-r> to rescan.
+Use <C-d> to toggle a combined listing from all switchable directories.
+In the buffers and help-tags pickers, <C-c> closes the picker.
+Press <C-/> to show the in-picker keymap help. Press it again to return to
+the file list. The help screen reflects configured mappings; use j and k to
+move through it. Typing in the help screen does not change the filter query.
+
+All mappings can be overridden with the |find_in-setup| mappings table.
+
+HIGHLIGHTING                                    *find_in-highlighting*
+
+Matched characters in the selected file use the |FindInMatch| highlight group.
+By default, this group links to |IncSearch|. Define it to customize match
+colors without changing Neovim's search highlighting:
+
+    vim.api.nvim_set_hl(0, "FindInMatch", { fg = "#1e1e2e", bg = "#f9e2af", bold = true })
